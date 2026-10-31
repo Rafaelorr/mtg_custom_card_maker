@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom MTG Card Creator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">PROXY WORKSHOP</div>
+    <h1>Custom MTG Card Creator</h1>
+    <p>Build, preview, and save your own Magic-style cards.</p>
+  </div>
+  <div class="top-actions">
+    <button id="resetBtn" class="button secondary">Reset example</button>
+    <button id="saveBtn" class="button primary">Export JSON</button>
+    <button id="pngBtn" class="button primary">Download PNG</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel editor">
+    <div class="section-heading">
+      <span>01</span>
+      <div>
+        <h2>Card details</h2>
+        <p>Changes update the preview live.</p>
+      </div>
+    </div>
+
+    <label>
+      Card name
+      <input id="name" value="{{ card.name }}" maxlength="80">
+    </label>
+
+    <div class="two-col">
+      <label>
+        Mana cost
+        <input id="mana_cost" value="{{ card.mana_cost }}" placeholder="{2}{W}{U}">
+        <small>Use tokens like {2}, {W}, {U}, {B}, {R}, {G}, {C}, {X}, {T}, {Q}.</small>
+      </label>
+
+      <label>
+        Card frame
+        <select id="frame">
+          <option value="white">White</option>
+          <option value="blue">Blue</option>
+          <option value="black">Black</option>
+          <option value="red" selected>Red</option>
+          <option value="green">Green</option>
+          <option value="gold">Multicolor / gold</option>
+          <option value="artifact">Artifact</option>
+          <option value="land">Land</option>
+          <option value="planeswalker">Planeswalker</option>
+          <option value="colorless">Colorless</option>
+        </select>
+      </label>
+    </div>
+
+    <label>
+      Type line
+      <input id="type_line" value="{{ card.type_line }}" placeholder="Creature — Human Wizard">
+    </label>
+
+    <label>
+      Card category
+      <select id="card_kind">
+        <option value="normal">Normal (no P/T or loyalty)</option>
+        <option value="creature" selected>Creature (power / toughness)</option>
+        <option value="planeswalker">Planeswalker (loyalty)</option>
+      </select>
+    </label>
+
+    <label>
+      Rules text
+      <span class="hint">
+        Symbols supported: {W}{U}{B}{R}{G}{C}{T}{Q}{E}{X}, {1}–{20}, {∞}, {½}
+      </span>
+      <textarea id="rules_text" rows="7"
+        placeholder="Haste&#10;When this enters the battlefield...">{{ card.rules_text }}</textarea>
+    </label>
+
+    <div class="two-col">
+      <label>
+        Power
+        <input id="power" value="{{ card.power }}">
+      </label>
+      <label>
+        Toughness
+        <input id="toughness" value="{{ card.toughness }}">
+      </label>
+    </div>
+
+    <label>
+      Loyalty
+      <input id="loyalty" value="{{ card.loyalty }}">
+    </label>
+
+    <label>
+      Flavor text
+      <textarea id="flavor_text" rows="3">{{ card.flavor_text }}</textarea>
+    </label>
+
+    <label>
+      Artist credit
+      <input id="artist" value="{{ card.artist }}">
+    </label>
+
+    <div class="note">
+      <strong>Tip:</strong> In rules text, type mana costs as
+      <code>{2}{R}</code> and tap symbols as <code>{T}</code>.
+      The preview renders them as symbols.
+    </div>
+  </section>
+
+  <section class="preview-area">
+    <div class="section-heading">
+      <span>02</span>
+      <div>
+        <h2>Live preview</h2>
+        <p>A custom card mock-up for your playtest designs.</p>
+      </div>
+    </div>
+
+    <div class="card-wrap">
+      <article id="card" class="mtg-card frame-red">
+        <div class="card-inner">
+          <div class="name-bar">
+            <span id="previewName">Eager Excavator</span>
+            <span id="previewCost" class="mana-row"></span>
+          </div>
+
+          <div id="art" class="art">
+            <div class="art-placeholder">
+              <b>ARTWORK</b>
+              <span>Custom card frame preview</span>
+            </div>
+          </div>
+
+          <div class="type-bar">
+            <span id="previewType">Creature — Human Archaeologist</span>
+            <span id="set-symbol">✦</span>
+          </div>
+
+          <div class="text-box">
+            <div id="previewRules" class="rules"></div>
+            <div id="previewFlavor" class="flavor"></div>
+          </div>
+
+          <div id="statBox" class="stat-box">2/1</div>
+
+          <div class="collector">
+            <span>Custom playtest card · Not for sale</span>
+            <span id="previewArtist">Illus. Your Name</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="preview-controls">
+      <div>
+        <strong>Symbol examples</strong>
+        <p>{W} {U} {B} {R} {G} {T} {2/W} {X}</p>
+      </div>
+      <div>
+        <strong>Export</strong>
+        <p>Download a PNG image or save editable card data as JSON.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script id="initial-card-data" type="application/json">
+    {{ card|tojson }}
+</script>
+
+<script>
+const ids = [
+  "name", "mana_cost", "type_line", "rules_text", "flavor_text",
+  "power", "toughness", "loyalty", "frame", "card_kind", "artist"
+];
+
+const initial = JSON.parse(
+    document.getElementById("initial-card-data").textContent
+);
+const $ = id => document.getElementById(id);
+
+const symbolNames = {
+  W: "white",
+  U: "blue",
+  B: "black",
+  R: "red",
+  G: "green",
+  C: "colorless",
+  T: "tap",
+  Q: "untap",
+  E: "energy",
+  X: "variable",
+  "∞": "infinity",
+  "½": "half"
+};
+
+function tokenHTML(token) {
+  const raw = token.slice(1, -1);
+  const key = raw.replace(/[0-9]/g, "");
+  const klass = symbolNames[raw] || symbolNames[key] || "generic";
+
+  let label = raw;
+  if (raw === "T") label = "↷";
+  else if (raw === "Q") label = "↶";
+  else if (raw === "∞") label = "∞";
+  else if (raw === "½") label = "½";
+
+  return `<span class="mana ${klass}" title="{${raw}}">${label}</span>`;
+}
+
+function renderSymbols(text) {
+  return escapeHTML(text).replace(/\{([^{}]+)\}/g, (match, inner) => {
+    return tokenHTML("{" + inner + "}");
+  });
+}
+
+function escapeHTML(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function update() {
+  $("previewName").textContent = $("name").value || "Unnamed card";
+  $("previewType").textContent = $("type_line").value || "Card type";
+  $("previewCost").innerHTML = renderSymbols($("mana_cost").value);
+
+  $("previewRules").innerHTML = renderSymbols($("rules_text").value)
+    .replace(/\n/g, "<br>");
+
+  $("previewFlavor").textContent = $("flavor_text").value;
+  $("previewArtist").textContent =
+    "Illus. " + ($("artist").value || "Unknown");
+
+  $("card").className = "mtg-card frame-" + $("frame").value;
+
+  const kind = $("card_kind").value;
+  $("statBox").style.display = kind === "normal" ? "none" : "block";
+  $("statBox").classList.toggle("loyalty", kind === "planeswalker");
+
+  $("statBox").textContent = kind === "planeswalker"
+    ? ($("loyalty").value || "0")
+    : ($("power").value || "0") + "/" + ($("toughness").value || "0");
+
+  const art = $("art");
+  art.style.backgroundImage = "";
+  art.innerHTML =
+    '<div class="art-placeholder"><b>NO ART REQUIRED</b>' +
+    '<span>Custom card frame preview</span></div>';
+}
+
+function getCard() {
+  const data = {};
+  ids.forEach(id => data[id] = $(id).value);
+  return data;
+}
+
+ids.forEach(id => $(id).addEventListener("input", update));
+$("card_kind").addEventListener("change", update);
+$("frame").addEventListener("change", update);
+
+$("resetBtn").addEventListener("click", () => {
+  ids.forEach(id => $(id).value = initial[id] ?? "");
+  update();
+});
+
+$("saveBtn").addEventListener("click", async () => {
+  const response = await fetch("/export", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(getCard())
+  });
+
+  const data = await response.json();
+  const blob = new Blob(
+    [JSON.stringify(data.card, null, 2)],
+    {type: "application/json"}
+  );
+
+  downloadBlob(
+    blob,
+    (getCard().name || "custom-card")
+      .replace(/[^a-z0-9-_]+/gi, "-") + ".json"
+  );
+});
+
+function downloadBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+$("pngBtn").addEventListener("click", () => exportCardPNG());
+
+function exportCardPNG() {
+  const card = getCard();
+  const canvas = document.createElement("canvas");
+  const scale = 2;
+
+  canvas.width = 750 * scale;
+  canvas.height = 1050 * scale;
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  const frameColors = {
+    white: ["#c5bca5", "#f4ead2"],
+    blue: ["#416d9d", "#d7e5ed"],
+    black: ["#454348", "#d2cbd4"],
+    red: ["#a84d36", "#f0d8bc"],
+    green: ["#4e7955", "#dce7d0"],
+    gold: ["#ad9a50", "#f1e5bf"],
+    artifact: ["#777e83", "#e0dfd9"],
+    colorless: ["#777e83", "#e0dfd9"],
+    land: ["#8a7959", "#e9ddc1"],
+    planeswalker: ["#66528c", "#e1d8ee"]
+  };
+
+  const [frame, paper] = frameColors[card.frame] || frameColors.red;
+
+  const rounded = (
+    x, y, w, h, r, fill, stroke = "#463b30", lw = 3
+  ) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    if (stroke) {
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  };
+
+  const wrap = (
+    text, x, y, maxWidth, lineHeight, maxLines = 99
+  ) => {
+    let line = "";
+    const lines = [];
+
+    for (const word of String(text).split(/\s+/)) {
+      const test = line ? line + " " + word : word;
+
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+
+    if (line) lines.push(line);
+
+    lines.slice(0, maxLines).forEach((l, i) => {
+      ctx.fillText(l, x, y + i * lineHeight);
+    });
+
+    return Math.min(lines.length, maxLines) * lineHeight;
+  };
+
+  const drawSymbols = (
+    text, x, y, maxWidth, fontSize, lineHeight, color = "#171513"
+  ) => {
+    const parts = String(text || "")
+      .split(/(\{[^{}]+\})/g)
+      .filter(Boolean);
+
+    let cx = x;
+    let cy = y;
+
+    ctx.font = `${fontSize}px Georgia`;
+
+    for (const part of parts) {
+      if (/^\{[^{}]+\}$/.test(part)) {
+        const symbol = part.slice(1, -1);
+        const diameter = fontSize * 1.35;
+
+        if (cx + diameter > x + maxWidth) {
+          cx = x;
+          cy += lineHeight;
+        }
+
+        ctx.beginPath();
+        ctx.arc(
+          cx + diameter / 2,
+          cy - fontSize * 0.28,
+          diameter / 2,
+          0,
+          Math.PI * 2
+        );
+
+        const symColors = {
+          W: "#f8edcc",
+          U: "#8cc8e9",
+          B: "#9a8ca4",
+          R: "#e99b79",
+          G: "#9bbd8d",
+          C: "#d6d2c6",
+          T: "#d5d1c5",
+          Q: "#d5d1c5"
+        };
+
+        ctx.fillStyle = symColors[symbol] || "#ded9cb";
+        ctx.fill();
+        ctx.strokeStyle = "#554b3d";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.font = `bold ${Math.max(10, fontSize * 0.78)}px Arial`;
+
+        const label = symbol === "T" ? "↷"
+          : symbol === "Q" ? "↶"
+          : symbol;
+
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx + diameter / 2, cy - fontSize * 0.02);
+        ctx.textAlign = "left";
+
+        cx += diameter + 3;
+        ctx.font = `${fontSize}px Georgia`;
+      } else {
+        for (const word of part.split(/(\s+)/).filter(v => v !== "")) {
+          const w = ctx.measureText(word).width;
+
+          if (cx + w > x + maxWidth && word.trim()) {
+            cx = x;
+            cy += lineHeight;
+          }
+
+          ctx.fillStyle = color;
+          ctx.font = `${fontSize}px Georgia`;
+          ctx.fillText(word, cx, cy);
+          cx += w;
+        }
+      }
+    }
+
+    return cy;
+  };
+
+  // Card border and parchment face.
+  rounded(8, 8, 734, 1034, 25, frame, "#f3dca5", 5);
+  rounded(22, 22, 706, 1006, 16, paper, "#45382c", 4);
+
+  // Name and mana-cost header.
+  rounded(36, 35, 678, 53, 10, "#fff7e5", "#594b3b", 2);
+  ctx.fillStyle = "#171513";
+  ctx.font = "bold 27px Georgia";
+  ctx.fillText(card.name || "Unnamed card", 49, 69);
+
+  // Mana symbols on the right side of the title bar.
+  const manaTokens = card.mana_cost.match(/\{[^{}]+\}/g) || [];
+  let mx = 700;
+
+  for (let i = manaTokens.length - 1; i >= 0; i--) {
+    const s = manaTokens[i].slice(1, -1);
+    const d = 31;
+
+    mx -= d;
+
+    ctx.beginPath();
+    ctx.arc(mx + d / 2, 61, d / 2, 0, Math.PI * 2);
+
+    const colors = {
+      W: "#f8edcc",
+      U: "#8cc8e9",
+      B: "#9a8ca4",
+      R: "#e99b79",
+      G: "#9bbd8d",
+      C: "#d6d2c6"
+    };
+
+    ctx.fillStyle = colors[s] || "#d6d2c6";
+    ctx.fill();
+    ctx.strokeStyle = "#51483d";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#171513";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      s === "T" ? "↷" : s === "Q" ? "↶" : s,
+      mx + d / 2,
+      66
+    );
+    ctx.textAlign = "left";
+
+    mx -= 4;
+  }
+
+  // Neutral art panel; custom artwork is not required.
+  rounded(36, 100, 678, 430, 3, "#c7bdab", "#594b3b", 3);
+  ctx.fillStyle = "#b8ad99";
+  ctx.fillRect(42, 106, 666, 418);
+
+  ctx.strokeStyle = "#d7cdb9";
+  ctx.lineWidth = 2;
+
+  for (let i = -420; i < 800; i += 34) {
+    ctx.beginPath();
+    ctx.moveTo(42 + i, 524);
+    ctx.lineTo(42 + i + 418, 106);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#655947";
+  ctx.textAlign = "center";
+  ctx.font = "bold 29px Arial";
+  ctx.fillText("CUSTOM PLAYTEST CARD", 375, 300);
+  ctx.font = "17px Arial";
+  ctx.fillText("Artwork not required", 375, 330);
+  ctx.textAlign = "left";
+
+  // Type bar.
+  rounded(36, 542, 678, 42, 7, "#fff7e5", "#594b3b", 2);
+  ctx.fillStyle = "#171513";
+  ctx.font = "bold 21px Georgia";
+  wrap(card.type_line || "Card type", 49, 569, 640, 23, 1);
+
+  // Rules and flavor text box.
+  rounded(36, 594, 678, 374, 4, "#f8efdc", "#594b3b", 2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(48, 604, 654, 350);
+  ctx.clip();
+
+  ctx.fillStyle = "#171513";
+  ctx.font = "22px Georgia";
+
+  let y = 628;
+  const ruleLines = String(card.rules_text || "").split("\n");
+
+  for (const line of ruleLines) {
+    if (/^\s*$/.test(line)) {
+      y += 12;
+      continue;
+    }
+
+    y = drawSymbols(line, 50, y, 650, 21, 29);
+    y += 32;
+
+    if (y > 900) break;
+  }
+
+  if (card.flavor_text) {
+    y = Math.min(y + 6, 910);
+
+    ctx.strokeStyle = "#b6a68a";
+    ctx.beginPath();
+    ctx.moveTo(50, y - 12);
+    ctx.lineTo(690, y - 12);
+    ctx.stroke();
+
+    ctx.fillStyle = "#40372c";
+    ctx.font = "italic 19px Georgia";
+    wrap(card.flavor_text, 50, y + 12, 630, 25, 3);
+  }
+
+  ctx.restore();
+
+  // Power/toughness or loyalty badge.
+  if (card.card_kind !== "normal") {
+    const isPW = card.card_kind === "planeswalker";
+
+    const label = isPW
+      ? (card.loyalty || "0")
+      : `${card.power || "0"}/${card.toughness || "0"}`;
+
+    rounded(
+      isPW ? 652 : 641,
+      930,
+      isPW ? 54 : 73,
+      49,
+      18,
+      "#fff2d5",
+      "#594b3b",
+      3
+    );
+
+    ctx.fillStyle = "#171513";
+    ctx.font = "bold 25px Georgia";
+    ctx.textAlign = "center";
+    ctx.fillText(label, isPW ? 679 : 677, 962);
+    ctx.textAlign = "left";
+  }
+
+  ctx.fillStyle = "#51473a";
+  ctx.font = "12px Arial";
+  ctx.fillText(
+    "CUSTOM PLAYTEST CARD · NOT AN OFFICIAL WIZARDS OF THE COAST PRODUCT",
+    38,
+    1000
+  );
+
+  ctx.textAlign = "right";
+  ctx.fillText("Illus. " + (card.artist || "Unknown"), 710, 1000);
+  ctx.textAlign = "left";
+
+  canvas.toBlob(blob => {
+    if (!blob) {
+      alert("The image could not be generated in this browser.");
+      return;
+    }
+
+    const name = (card.name || "custom-card")
+      .replace(/[^a-z0-9-_]+/gi, "-");
+
+    downloadBlob(blob, name + ".png");
+  }, "image/png");
+}
+
+update();
+</script>
+</body>
+</html>
