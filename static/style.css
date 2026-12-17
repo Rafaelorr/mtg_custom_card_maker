@@ -535,3 +535,43 @@
       width: 100%;
     }
   }
+/* Hybrid and Phyrexian mana symbols */
+
+.mana.hybrid {
+  display: inline-flex;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+  border: 1px solid #554b3d;
+  box-sizing: border-box;
+  font-size: 10px;
+  font-weight: bold;
+  color: #171513;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+}
+
+.hybrid-left,
+.hybrid-right {
+  width: 50%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hybrid-left {
+  border-right: 1px solid #554b3d;
+}
+
+.hybrid-right {
+  border-left: 1px solid #554b3d;
+}
+
+.mana.hybrid span {
+  line-height: 1;
+}
