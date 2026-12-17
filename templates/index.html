@@ -96,6 +96,12 @@
       Artist credit
       <input id="artist" value="{{ card.artist }}">
     </label>
+    <label>
+      Card artwork
+      <input id="art_upload" type="file" accept="image/*">
+      <small>Choose an image from your device. It will be cropped to fit the artwork area.</small>
+      <button id="clearArtBtn" class="button secondary" type="button">Remove artwork</button>
+    </label>
     <div class="note">
       <strong>Tip:</strong> In rules text, type mana costs as
       <code>{2}{R}</code> and tap symbols as <code>{T}</code>.
@@ -163,6 +169,7 @@ const initial = JSON.parse(
     document.getElementById("initial-card-data").textContent
 );
 const $ = id => document.getElementById(id);
+let selectedArtImage = null;
 function manaColor(symbol) {
   const colors = {
     W: "#f8edcc",
@@ -245,10 +252,17 @@ function update() {
     ? ($("loyalty").value || "0")
     : ($("power").value || "0") + "/" + ($("toughness").value || "0");
   const art = $("art");
-  art.style.backgroundImage = "";
-  art.innerHTML =
-    '<div class="art-placeholder"><b>NO ART REQUIRED</b>' +
-    '<span>Custom card frame preview</span></div>';
+  if (selectedArtImage) {
+    art.innerHTML = "";
+    art.style.backgroundImage = `url("${selectedArtImage.src}")`;
+    art.style.backgroundPosition = "center";
+    art.style.backgroundSize = "cover";
+  } else {
+    art.style.backgroundImage = "";
+    art.innerHTML =
+      '<div class="art-placeholder"><b>NO ART REQUIRED</b>' +
+      '<span>Custom card frame preview</span></div>';
+  }
 }
 function getCard() {
   const data = {};
@@ -258,8 +272,35 @@ function getCard() {
 ids.forEach(id => $(id).addEventListener("input", update));
 $("card_kind").addEventListener("change", update);
 $("frame").addEventListener("change", update);
+$("art_upload").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      selectedArtImage = image;
+      update();
+    };
+    image.onerror = () => alert("The selected image could not be loaded.");
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+$("clearArtBtn").addEventListener("click", () => {
+  selectedArtImage = null;
+  $("art_upload").value = "";
+  update();
+});
 $("resetBtn").addEventListener("click", () => {
   ids.forEach(id => $(id).value = initial[id] ?? "");
+  selectedArtImage = null;
+  $("art_upload").value = "";
   update();
 });
 $("saveBtn").addEventListener("click", async () => {
@@ -525,23 +566,44 @@ function exportCardPNG() {
         mx -= 4;
     }
     rounded(36, 100, 678, 430, 3, "#c7bdab", "#594b3b", 3);
-    ctx.fillStyle = "#b8ad99";
-    ctx.fillRect(42, 106, 666, 418);
-    ctx.strokeStyle = "#d7cdb9";
-    ctx.lineWidth = 2;
-    for (let i = -420; i < 800; i += 34) {
-        ctx.beginPath();
-        ctx.moveTo(42 + i, 524);
-        ctx.lineTo(42 + i + 418, 106);
-        ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(42, 106, 666, 418);
+    ctx.clip();
+    if (selectedArtImage) {
+        const imageWidth = selectedArtImage.naturalWidth;
+        const imageHeight = selectedArtImage.naturalHeight;
+        const imageRatio = imageWidth / imageHeight;
+        const boxRatio = 666 / 418;
+        let sx = 0, sy = 0, sw = imageWidth, sh = imageHeight;
+        if (imageRatio > boxRatio) {
+            sw = imageHeight * boxRatio;
+            sx = (imageWidth - sw) / 2;
+        } else {
+            sh = imageWidth / boxRatio;
+            sy = (imageHeight - sh) / 2;
+        }
+        ctx.drawImage(selectedArtImage, sx, sy, sw, sh, 42, 106, 666, 418);
+    } else {
+        ctx.fillStyle = "#b8ad99";
+        ctx.fillRect(42, 106, 666, 418);
+        ctx.strokeStyle = "#d7cdb9";
+        ctx.lineWidth = 2;
+        for (let i = -420; i < 800; i += 34) {
+            ctx.beginPath();
+            ctx.moveTo(42 + i, 524);
+            ctx.lineTo(42 + i + 418, 106);
+            ctx.stroke();
+        }
+        ctx.fillStyle = "#655947";
+        ctx.textAlign = "center";
+        ctx.font = "bold 29px Arial";
+        ctx.fillText("CUSTOM PLAYTEST CARD", 375, 300);
+        ctx.font = "17px Arial";
+        ctx.fillText("Artwork not required", 375, 330);
+        ctx.textAlign = "left";
     }
-    ctx.fillStyle = "#655947";
-    ctx.textAlign = "center";
-    ctx.font = "bold 29px Arial";
-    ctx.fillText("CUSTOM PLAYTEST CARD", 375, 300);
-    ctx.font = "17px Arial";
-    ctx.fillText("Artwork not required", 375, 330);
-    ctx.textAlign = "left";
+    ctx.restore();
     rounded(36, 542, 678, 42, 7, "#fff7e5", "#594b3b", 2);
     ctx.fillStyle = "#171513";
     ctx.font = "bold 21px Georgia";
