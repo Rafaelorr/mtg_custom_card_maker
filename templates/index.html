@@ -19,7 +19,6 @@
     <button id="pngBtn" class="button primary">Download PNG</button>
   </div>
 </header>
-
 <main class="layout">
   <section class="panel editor">
     <div class="section-heading">
@@ -29,19 +28,16 @@
         <p>Changes update the preview live.</p>
       </div>
     </div>
-
     <label>
       Card name
       <input id="name" value="{{ card.name }}" maxlength="80">
     </label>
-
     <div class="two-col">
       <label>
         Mana cost
         <input id="mana_cost" value="{{ card.mana_cost }}" placeholder="{2}{W}{U}">
         <small>Use tokens like {2}, {W}, {U}, {B}, {R}, {G}, {C}, {X}, {T}, {Q}.</small>
       </label>
-
       <label>
         Card frame
         <select id="frame">
@@ -58,12 +54,10 @@
         </select>
       </label>
     </div>
-
     <label>
       Type line
       <input id="type_line" value="{{ card.type_line }}" placeholder="Creature — Human Wizard">
     </label>
-
     <label>
       Card category
       <select id="card_kind">
@@ -72,7 +66,6 @@
         <option value="planeswalker">Planeswalker (loyalty)</option>
       </select>
     </label>
-
     <label>
       Rules text
       <span class="hint">
@@ -81,7 +74,6 @@
       <textarea id="rules_text" rows="7"
         placeholder="Haste&#10;When this enters the battlefield...">{{ card.rules_text }}</textarea>
     </label>
-
     <div class="two-col">
       <label>
         Power
@@ -92,29 +84,24 @@
         <input id="toughness" value="{{ card.toughness }}">
       </label>
     </div>
-
     <label>
       Loyalty
       <input id="loyalty" value="{{ card.loyalty }}">
     </label>
-
     <label>
       Flavor text
       <textarea id="flavor_text" rows="3">{{ card.flavor_text }}</textarea>
     </label>
-
     <label>
       Artist credit
       <input id="artist" value="{{ card.artist }}">
     </label>
-
     <div class="note">
       <strong>Tip:</strong> In rules text, type mana costs as
       <code>{2}{R}</code> and tap symbols as <code>{T}</code>.
       The preview renders them as symbols.
     </div>
   </section>
-
   <section class="preview-area">
     <div class="section-heading">
       <span>02</span>
@@ -123,7 +110,6 @@
         <p>A custom card mock-up for your playtest designs.</p>
       </div>
     </div>
-
     <div class="card-wrap">
       <article id="card" class="mtg-card frame-red">
         <div class="card-inner">
@@ -131,26 +117,21 @@
             <span id="previewName">Eager Excavator</span>
             <span id="previewCost" class="mana-row"></span>
           </div>
-
           <div id="art" class="art">
             <div class="art-placeholder">
               <b>ARTWORK</b>
               <span>Custom card frame preview</span>
             </div>
           </div>
-
           <div class="type-bar">
             <span id="previewType">Creature — Human Archaeologist</span>
             <span id="set-symbol">✦</span>
           </div>
-
           <div class="text-box">
             <div id="previewRules" class="rules"></div>
             <div id="previewFlavor" class="flavor"></div>
           </div>
-
           <div id="statBox" class="stat-box">2/1</div>
-
           <div class="collector">
             <span>Custom playtest card · Not for sale</span>
             <span id="previewArtist">Illus. Your Name</span>
@@ -158,7 +139,6 @@
         </div>
       </article>
     </div>
-
     <div class="preview-controls">
       <div>
         <strong>Symbol examples</strong>
@@ -171,22 +151,18 @@
     </div>
   </section>
 </main>
-
 <script id="initial-card-data" type="application/json">
     {{ card|tojson }}
 </script>
-
 <script>
 const ids = [
   "name", "mana_cost", "type_line", "rules_text", "flavor_text",
   "power", "toughness", "loyalty", "frame", "card_kind", "artist"
 ];
-
 const initial = JSON.parse(
     document.getElementById("initial-card-data").textContent
 );
 const $ = id => document.getElementById(id);
-
 function manaColor(symbol) {
   const colors = {
     W: "#f8edcc",
@@ -197,15 +173,11 @@ function manaColor(symbol) {
     C: "#d6d2c6",
     P: "#ded9cb"
   };
-
   return colors[symbol] || "#ded9cb";
 }
-
 function tokenHTML(token) {
   const raw = token.slice(1, -1);
   const parts = raw.split("/");
-
-  // Hybrid and Phyrexian mana
   if (parts.length === 2) {
     return `
       <span class="mana hybrid" title="{${raw}}">
@@ -218,7 +190,6 @@ function tokenHTML(token) {
       </span>
     `;
   }
-
   const symbolNames = {
     W: "white",
     U: "blue",
@@ -233,27 +204,21 @@ function tokenHTML(token) {
     "∞": "infinity",
     "½": "half"
   };
-
   const klass = symbolNames[raw] || "generic";
-
   let label = raw;
-
   if (raw === "T") label = "↷";
   else if (raw === "Q") label = "↶";
-
   return `
     <span class="mana ${klass}" title="{${raw}}">
       ${label}
     </span>
   `;
 }
-
 function renderSymbols(text) {
   return escapeHTML(text).replace(/\{([^{}]+)\}/g, (match, inner) => {
     return tokenHTML("{" + inner + "}");
   });
 }
-
 function escapeHTML(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -263,71 +228,57 @@ function escapeHTML(s) {
     "'": "&#39;"
   }[c]));
 }
-
 function update() {
   $("previewName").textContent = $("name").value || "Unnamed card";
   $("previewType").textContent = $("type_line").value || "Card type";
   $("previewCost").innerHTML = renderSymbols($("mana_cost").value);
-
   $("previewRules").innerHTML = renderSymbols($("rules_text").value)
     .replace(/\n/g, "<br>");
-
   $("previewFlavor").textContent = $("flavor_text").value;
   $("previewArtist").textContent =
     "Illus. " + ($("artist").value || "Unknown");
-
   $("card").className = "mtg-card frame-" + $("frame").value;
-
   const kind = $("card_kind").value;
   $("statBox").style.display = kind === "normal" ? "none" : "block";
   $("statBox").classList.toggle("loyalty", kind === "planeswalker");
-
   $("statBox").textContent = kind === "planeswalker"
     ? ($("loyalty").value || "0")
     : ($("power").value || "0") + "/" + ($("toughness").value || "0");
-
   const art = $("art");
   art.style.backgroundImage = "";
   art.innerHTML =
     '<div class="art-placeholder"><b>NO ART REQUIRED</b>' +
     '<span>Custom card frame preview</span></div>';
 }
-
 function getCard() {
   const data = {};
   ids.forEach(id => data[id] = $(id).value);
   return data;
 }
-
 ids.forEach(id => $(id).addEventListener("input", update));
 $("card_kind").addEventListener("change", update);
 $("frame").addEventListener("change", update);
-
 $("resetBtn").addEventListener("click", () => {
   ids.forEach(id => $(id).value = initial[id] ?? "");
   update();
 });
-
 $("saveBtn").addEventListener("click", async () => {
   const response = await fetch("/export", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify(getCard())
   });
-
   const data = await response.json();
   const blob = new Blob(
     [JSON.stringify(data.card, null, 2)],
     {type: "application/json"}
   );
-
   downloadBlob(
     blob,
     (getCard().name || "custom-card")
       .replace(/[^a-z0-9-_]+/gi, "-") + ".json"
   );
 });
-
 function downloadBlob(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -337,20 +288,15 @@ function downloadBlob(blob, name) {
   a.remove();
   URL.revokeObjectURL(a.href);
 }
-
 $("pngBtn").addEventListener("click", () => exportCardPNG());
-
 function exportCardPNG() {
     const card = getCard();
     const canvas = document.createElement("canvas");
     const scale = 2;
-
     canvas.width = 750 * scale;
     canvas.height = 1050 * scale;
-
     const ctx = canvas.getContext("2d");
     ctx.scale(scale, scale);
-
     const frameColors = {
         white: ["#c5bca5", "#f4ead2"],
         blue: ["#416d9d", "#d7e5ed"],
@@ -363,35 +309,28 @@ function exportCardPNG() {
         land: ["#8a7959", "#e9ddc1"],
         planeswalker: ["#66528c", "#e1d8ee"]
     };
-
     const [frame, paper] =
         frameColors[card.frame] || frameColors.red;
-
     const rounded = (
         x, y, w, h, r, fill, stroke = "#463b30", lw = 3
     ) => {
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, r);
-
         ctx.fillStyle = fill;
         ctx.fill();
-
         if (stroke) {
             ctx.lineWidth = lw;
             ctx.strokeStyle = stroke;
             ctx.stroke();
         }
     };
-
     const wrap = (
         text, x, y, maxWidth, lineHeight, maxLines = 99
     ) => {
         let line = "";
         const lines = [];
-
         for (const word of String(text).split(/\s+/)) {
             const test = line ? line + " " + word : word;
-
             if (ctx.measureText(test).width > maxWidth && line) {
                 lines.push(line);
                 line = word;
@@ -399,17 +338,12 @@ function exportCardPNG() {
                 line = test;
             }
         }
-
         if (line) lines.push(line);
-
         lines.slice(0, maxLines).forEach((l, i) => {
             ctx.fillText(l, x, y + i * lineHeight);
         });
-
         return Math.min(lines.length, maxLines) * lineHeight;
     };
-
-    // Mana symbol drawing for rules text.
     const drawSymbols = (
         text, x, y, maxWidth, fontSize, lineHeight,
         color = "#171513"
@@ -417,10 +351,8 @@ function exportCardPNG() {
         const parts = String(text || "")
             .split(/(\{[^{}]+\})/g)
             .filter(Boolean);
-
         let cx = x;
         let cy = y;
-
         const symbolColors = {
             W: "#f8edcc",
             U: "#8cc8e9",
@@ -430,61 +362,48 @@ function exportCardPNG() {
             C: "#d6d2c6",
             P: "#ded9cb"
         };
-
         ctx.font = `${fontSize}px Georgia`;
-
         for (const part of parts) {
             if (/^\{[^{}]+\}$/.test(part)) {
                 const symbol = part.slice(1, -1);
                 const symbolParts = symbol.split("/");
                 const diameter = fontSize * 1.35;
-
                 if (cx + diameter > x + maxWidth) {
                     cx = x;
                     cy += lineHeight;
                 }
-
                 const centerX = cx + diameter / 2;
                 const centerY = cy - fontSize * 0.28;
                 const radius = diameter / 2;
-
                 ctx.save();
-
                 ctx.beginPath();
                 ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                 ctx.fillStyle = "#ded9cb";
                 ctx.fill();
-
                 if (
                     symbolParts.length === 2 &&
                     symbolParts[1] !== "P"
                 ) {
-                    // Left half.
                     ctx.save();
                     ctx.beginPath();
                     ctx.rect(cx, centerY - radius, radius, diameter);
                     ctx.clip();
-
                     ctx.beginPath();
                     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                     ctx.fillStyle =
                         symbolColors[symbolParts[0]] || "#ded9cb";
                     ctx.fill();
                     ctx.restore();
-
-                    // Right half.
                     ctx.save();
                     ctx.beginPath();
                     ctx.rect(centerX, centerY - radius, radius, diameter);
                     ctx.clip();
-
                     ctx.beginPath();
                     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                     ctx.fillStyle =
                         symbolColors[symbolParts[1]] || "#ded9cb";
                     ctx.fill();
                     ctx.restore();
-
                 } else {
                     ctx.beginPath();
                     ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
@@ -492,47 +411,37 @@ function exportCardPNG() {
                         symbolColors[symbolParts[0]] || "#ded9cb";
                     ctx.fill();
                 }
-
                 ctx.beginPath();
                 ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
                 ctx.strokeStyle = "#554b3d";
                 ctx.lineWidth = 1.2;
                 ctx.stroke();
-
                 ctx.fillStyle = color;
                 ctx.font = `bold ${
                     symbolParts.length === 2
                         ? fontSize * 0.43
                         : fontSize * 0.78
                 }px Arial`;
-
                 ctx.textAlign = "center";
-
                 const label = symbol === "T" ? "↷"
                     : symbol === "Q" ? "↶"
                     : symbol;
-
                 ctx.fillText(
                     label,
                     centerX,
                     cy - fontSize * 0.02
                 );
-
                 ctx.restore();
-
                 ctx.textAlign = "left";
                 cx += diameter + 3;
                 ctx.font = `${fontSize}px Georgia`;
-
             } else {
                 for (const word of part.split(/(\s+)/).filter(v => v !== "")) {
                     const w = ctx.measureText(word).width;
-
                     if (cx + w > x + maxWidth && word.trim()) {
                         cx = x;
                         cy += lineHeight;
                     }
-
                     ctx.fillStyle = color;
                     ctx.font = `${fontSize}px Georgia`;
                     ctx.fillText(word, cx, cy);
@@ -540,25 +449,16 @@ function exportCardPNG() {
                 }
             }
         }
-
         return cy;
     };
-
-    // Card border and parchment face.
     rounded(8, 8, 734, 1034, 25, frame, "#f3dca5", 5);
     rounded(22, 22, 706, 1006, 16, paper, "#45382c", 4);
-
-    // Name and mana-cost header.
     rounded(36, 35, 678, 53, 10, "#fff7e5", "#594b3b", 2);
-
     ctx.fillStyle = "#171513";
     ctx.font = "bold 27px Georgia";
     ctx.fillText(card.name || "Unnamed card", 49, 69);
-
-    // Mana symbols on the right side of the title bar.
     const manaTokens = card.mana_cost.match(/\{[^{}]+\}/g) || [];
     let mx = 700;
-
     const colors = {
         W: "#f8edcc",
         U: "#8cc8e9",
@@ -568,168 +468,119 @@ function exportCardPNG() {
         C: "#d6d2c6",
         P: "#ded9cb"
     };
-
     for (let i = manaTokens.length - 1; i >= 0; i--) {
         const symbol = manaTokens[i].slice(1, -1);
         const parts = symbol.split("/");
         const d = 31;
-
         mx -= d;
-
         const centerX = mx + d / 2;
         const centerY = 61;
         const radius = d / 2;
-
         ctx.save();
-
-        // Base circle.
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.fillStyle = "#ded9cb";
         ctx.fill();
-
-        // Hybrid mana.
         if (parts.length === 2 && parts[1] !== "P") {
-            // Left half.
             ctx.save();
             ctx.beginPath();
             ctx.rect(mx, centerY - radius, d / 2, d);
             ctx.clip();
-
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
             ctx.fillStyle = colors[parts[0]] || "#ded9cb";
             ctx.fill();
             ctx.restore();
-
-            // Right half.
             ctx.save();
             ctx.beginPath();
             ctx.rect(centerX, centerY - radius, d / 2, d);
             ctx.clip();
-
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
             ctx.fillStyle = colors[parts[1]] || "#ded9cb";
             ctx.fill();
             ctx.restore();
-
         } else {
-            // Regular or Phyrexian mana.
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
             ctx.fillStyle = colors[parts[0]] || "#ded9cb";
             ctx.fill();
         }
-
-        // Border.
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.strokeStyle = "#51483d";
         ctx.lineWidth = 1.5;
         ctx.stroke();
-
-        // Symbol text.
         ctx.fillStyle = "#171513";
         ctx.textAlign = "center";
         ctx.font = parts.length === 2
             ? "bold 9px Arial"
             : "bold 15px Arial";
-
         const label = symbol === "T" ? "↷"
             : symbol === "Q" ? "↶"
             : symbol;
-
         ctx.fillText(label, centerX, centerY + 5);
-
         ctx.restore();
-
         ctx.textAlign = "left";
         mx -= 4;
     }
-
-    // Artwork panel.
     rounded(36, 100, 678, 430, 3, "#c7bdab", "#594b3b", 3);
-
     ctx.fillStyle = "#b8ad99";
     ctx.fillRect(42, 106, 666, 418);
-
     ctx.strokeStyle = "#d7cdb9";
     ctx.lineWidth = 2;
-
     for (let i = -420; i < 800; i += 34) {
         ctx.beginPath();
         ctx.moveTo(42 + i, 524);
         ctx.lineTo(42 + i + 418, 106);
         ctx.stroke();
     }
-
     ctx.fillStyle = "#655947";
     ctx.textAlign = "center";
     ctx.font = "bold 29px Arial";
     ctx.fillText("CUSTOM PLAYTEST CARD", 375, 300);
-
     ctx.font = "17px Arial";
     ctx.fillText("Artwork not required", 375, 330);
     ctx.textAlign = "left";
-
-    // Type bar.
     rounded(36, 542, 678, 42, 7, "#fff7e5", "#594b3b", 2);
-
     ctx.fillStyle = "#171513";
     ctx.font = "bold 21px Georgia";
     wrap(card.type_line || "Card type", 49, 569, 640, 23, 1);
-
-    // Rules and flavor text box.
     rounded(36, 594, 678, 374, 4, "#f8efdc", "#594b3b", 2);
-
     ctx.save();
     ctx.beginPath();
     ctx.rect(48, 604, 654, 350);
     ctx.clip();
-
     ctx.fillStyle = "#171513";
     ctx.font = "22px Georgia";
-
     let y = 628;
     const ruleLines = String(card.rules_text || "").split("\n");
-
     for (const line of ruleLines) {
         if (/^\s*$/.test(line)) {
             y += 12;
             continue;
         }
-
         y = drawSymbols(line, 50, y, 650, 21, 29);
         y += 32;
-
         if (y > 900) break;
     }
-
     if (card.flavor_text) {
         y = Math.min(y + 6, 910);
-
         ctx.strokeStyle = "#b6a68a";
         ctx.beginPath();
         ctx.moveTo(50, y - 12);
         ctx.lineTo(690, y - 12);
         ctx.stroke();
-
         ctx.fillStyle = "#40372c";
         ctx.font = "italic 19px Georgia";
         wrap(card.flavor_text, 50, y + 12, 630, 25, 3);
     }
-
     ctx.restore();
-
-    // Power/toughness or loyalty badge.
     if (card.card_kind !== "normal") {
         const isPW = card.card_kind === "planeswalker";
-
         const label = isPW
             ? (card.loyalty || "0")
             : `${card.power || "0"}/${card.toughness || "0"}`;
-
         rounded(
             isPW ? 652 : 641,
             930,
@@ -740,42 +591,32 @@ function exportCardPNG() {
             "#594b3b",
             3
         );
-
         ctx.fillStyle = "#171513";
         ctx.font = "bold 25px Georgia";
         ctx.textAlign = "center";
         ctx.fillText(label, isPW ? 679 : 677, 962);
         ctx.textAlign = "left";
     }
-
-    // Collector information.
     ctx.fillStyle = "#51473a";
     ctx.font = "12px Arial";
-
     ctx.fillText(
         "CUSTOM PLAYTEST CARD · NOT AN OFFICIAL WIZARDS OF THE COAST PRODUCT",
         38,
         1000
     );
-
     ctx.textAlign = "right";
     ctx.fillText("Illus. " + (card.artist || "Unknown"), 710, 1000);
     ctx.textAlign = "left";
-
-    // Export PNG.
     canvas.toBlob(blob => {
         if (!blob) {
             alert("The image could not be generated in this browser.");
             return;
         }
-
         const name = (card.name || "custom-card")
             .replace(/[^a-z0-9-_]+/gi, "-");
-
         downloadBlob(blob, name + ".png");
     }, "image/png");
 }
-
 update();
 </script>
 </body>
